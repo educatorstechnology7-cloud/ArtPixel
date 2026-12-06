@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="ka" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ArtPixel აკადემია — პიქსელ-არტისა და ციფრული დიზაინის პლატფორმა</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans Georgian & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+Georgian:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans Georgian"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        studio: {
+                            900: '#09090f',
+                            800: '#12121e',
+                            700: '#1b1b2e',
+                            600: '#262640',
+                        },
+                        neon: {
+                            purple: '#a855f7',
+                            cyan: '#06b6d4',
+                            pink: '#ec4899',
+                            amber: '#f59e0b',
+                            emerald: '#10b981'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #09090f;
+            color: #f8fafc;
+            background-image: 
+                linear-gradient(to right, rgba(168, 85, 247, 0.05) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(6, 182, 212, 0.05) 1px, transparent 1px);
+            background-size: 28px 28px;
+        }
+        .glass-card {
+            background: rgba(18, 18, 30, 0.78);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glass-card-hover {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .glass-card-hover:hover {
+            border-color: rgba(168, 85, 247, 0.45);
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px -10px rgba(168, 85, 247, 0.25);
+        }
+        .pixel-shadow {
+            box-shadow: 4px 4px 0px rgba(168, 85, 247, 0.6);
+        }
+        .pixel-shadow-cyan {
+            box-shadow: 4px 4px 0px rgba(6, 182, 212, 0.6);
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #09090f;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #262640;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a855f7;
+        }
+        /* Canvas styling */
+        #pixelCanvas {
+            image-rendering: pixelated;
+            touch-action: none;
+            cursor: crosshair;
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .animate-float {
+            animation: floatSlow 4s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-neon-purple selection:text-white">
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-40 glass-card border-b border-white/10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Brand Logo -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('home')">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-neon-purple via-neon-pink to-neon-cyan p-0.5 shadow-lg">
+                        <div class="w-full h-full bg-studio-900 rounded-[10px] flex items-center justify-center">
+                            <svg class="w-6 h-6" viewBox="0 0 16 16" fill="none">
+                                <rect x="2" y="2" width="4" height="4" fill="#a855f7"/>
+                                <rect x="6" y="2" width="4" height="4" fill="#ec4899"/>
+                                <rect x="10" y="6" width="4" height="4" fill="#06b6d4"/>
+                                <rect x="6" y="6" width="4" height="4" fill="#ffffff"/>
+                                <rect x="2" y="10" width="4" height="4" fill="#06b6d4"/>
+                                <rect x="6" y="10" width="4" height="4" fill="#a855f7"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <div>
+                        <span class="font-extrabold text-lg tracking-tight bg-gradient-to-r from-white via-purple-200 to-cyan-300 bg-clip-text text-transparent">
+                            ArtPixel
+                        </span>
+                        <span class="hidden sm:inline-block ml-1.5 text-xs font-semibold px-2 py-0.5 rounded-md bg-neon-purple/20 text-neon-purple border border-neon-purple/30">
+                            აკადემია
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Desktop Navigation Tabs -->
+                <nav class="hidden md:flex items-center gap-1.5 bg-studio-800/80 p-1.5 rounded-xl border border-white/5">
+                    <button onclick="switchTab('home')" data-tab="home" class="nav-btn active px-3.5 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-house text-xs"></i> მთავარი
+                    </button>
+                    <button onclick="switchTab('courses')" data-tab="courses" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-graduation-cap text-xs"></i> კურსები
+                    </button>
+                    <button onclick="switchTab('studio')" data-tab="studio" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-palette text-xs"></i> სტუდია
+                    </button>
+                    <button onclick="switchTab('tools')" data-tab="tools" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-screwdriver-wrench text-xs"></i> ინსტრუმენტები
+                    </button>
+                    <button onclick="switchTab('quiz')" data-tab="quiz" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-trophy text-xs"></i> ტესტი
+                    </button>
+                </nav>
+
+                <!-- Overall Progress Badge & Mobile Menu Button -->
+                <div class="flex items-center gap-3">
+                    <div class="hidden sm:flex items-center gap-2.5 bg-studio-800 px-3 py-1.5 rounded-xl border border-white/10" title="თქვენი სასწავლო პროგრესი">
+                        <div class="text-xs text-slate-400">პროგრესი:</div>
+                        <div class="w-20 h-2 bg-studio-900 rounded-full overflow-hidden">
+                            <div id="headerProgressBar" class="h-full bg-gradient-to-r from-neon-purple to-neon-cyan transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <span id="headerProgressText" class="text-xs font-mono font-bold text-neon-cyan">0%</span>
+                    </div>
+
+                    <button id="mobileMenuBtn" onclick="toggleMobileMenu()" class="md:hidden p-2.5 rounded-xl bg-studio-800 border border-white/10 text-slate-200 hover:text-white">
+                        <i class="fa-solid fa-bars text-lg"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Navigation Drawer -->
+        <div id="mobileMenu" class="hidden md:hidden border-t border-white/10 bg-studio-900/95 px-4 pt-2 pb-4 space-y-1">
+            <button onclick="switchTab('home'); toggleMobileMenu()" data-tab="home" class="mobile-nav-btn w-full text-left px-4 py-3 rounded-xl text-sm font-medium flex items-center gap-3">
+                <i class="fa-solid fa-house w-4 text-neon-purple"></i> მთავარი გვერდი
+            </button>
+            <button onclick="switchTab('courses'); toggleMobileMenu()" data-tab="courses" class="mobile-nav-btn w-full text-left px-4 py-3 rounded-xl text-sm font-medium flex items-center gap-3">
+                <i class="fa-solid fa-graduation-cap w-4 text-neon-cyan"></i> სასწავლო კურსები
+            </button>
+            <button onclick="switchTab('studio'); toggleMobileMenu()" data-tab="studio" class="mobile-nav-btn w-full text-left px-4 py-3 rounded-xl text-sm font-medium flex items-center gap-3">
+                <i class="fa-solid fa-palette w-4 text-neon-pink"></i> ინტერაქციული სტუდია
+            </button>
+            <button onclick="switchTab('tools'); toggleMobileMenu()" data-tab="tools" class="mobile-nav-btn w-full text-left px-4 py-3 rounded-xl text-sm font-medium flex items-center gap-3">
+                <i class="fa-solid fa-screwdriver-wrench w-4 text-neon-amber"></i> ინსტრუმენტების გზამკვლევი
+            </button>
+            <button onclick="switchTab('quiz'); toggleMobileMenu()" data-tab="quiz" class="mobile-nav-btn w-full text-left px-4 py-3 rounded-xl text-sm font-medium flex items-center gap-3">
+                <i class="fa-solid fa-trophy w-4 text-neon-emerald"></i> ცოდნის შემოწმება
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- ==================== TAB 1: HOME (მთავარი) ==================== -->
+        <section id="tab-home" class="tab-section space-y-12">
+            <!-- Hero Section -->
+            <div class="glass-card rounded-3xl p-6 sm:p-10 lg:p-12 relative overflow-hidden border border-white/10">
+                <div class="absolute -top-24 -right-24 w-80 h-80 bg-neon-purple/20 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute -bottom-24 -left-24 w-80 h-80 bg-neon-cyan/20 rounded-full blur-3xl pointer-events-none"></div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
+                    <div class="lg:col-span-7 space-y-6">
+                        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-neon-cyan/10 border border-neon-cyan/30 text-neon-cyan text-xs font-semibold">
+                            <span class="w-2 h-2 rounded-full bg-neon-cyan animate-ping"></span>
+                            ინტერაქციული სასწავლო პლატფორმა
+                        </div>
+                        
+                        <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight tracking-tight text-white">
+                            შეისწავლე <span class="bg-gradient-to-r from-neon-purple via-neon-pink to-neon-cyan bg-clip-text text-transparent">ArtPixel</span> პროფესიონალურ დონეზე
+                        </h1>
+                        
+                        <p class="text-slate-300 text-base sm:text-lg leading-relaxed max-w-2xl">
+                            კეთილი იყოს თქვენი მობრძანება ArtPixel-ის ოფიციალურ სასწავლო სივრცეში. აქ თქვენ ნაბიჯ-ნაბიჯ დაეუფლებით პიქსელ-არტის ხელოვნებას, ფენებთან მუშაობას, სპრაიტების ანიმაციასა და პლატფორმის ყველა მძლავრ ინსტრუმენტს.
+                        </p>
+                        
+                        <div class="flex flex-wrap items-center gap-4 pt-2">
+                            <button onclick="switchTab('courses')" class="px-6 py-3.5 rounded-xl bg-gradient-to-r from-neon-purple to-neon-pink text-white font-bold text-sm sm:text-base hover:opacity-95 transition-all pixel-shadow flex items-center gap-2.5">
+                                <i class="fa-solid fa-play"></i> სწავლის დაწყება
+                            </button>
+                            <button onclick="switchTab('studio')" class="px-6 py-3.5 rounded-xl bg-studio-800 hover:bg-studio-700 text-white border border-white/15 font-bold text-sm sm:text-base transition-all flex items-center gap-2.5">
+                                <i class="fa-solid fa-wand-magic-sparkles text-neon-cyan"></i> სტუდიის გახსნა
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Pixel Art Showcase Card -->
+                    <div class="lg:col-span-5 flex justify-center">
+                        <div class="glass-card p-6 rounded-2xl border border-white/15 w-full max-w-sm animate-float">
+                            <div class="flex items-center justify-between mb-4 pb-3 border-b border-white/10">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+                                    <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+                                    <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+                                </div>
+                                <span class="text-xs font-mono text-slate-400">cyber_cat_16x16.apx</span>
+                            </div>
+                            <!-- Decorative Pixel Art SVG -->
+                            <div class="aspect-square bg-studio-900 rounded-xl p-4 flex items-center justify-center border border-white/5">
+                                <svg viewBox="0 0 16 16" class="w-full h-full drop-shadow-[0_0_15px_rgba(168,85,247,0.5)]">
+                                    <!-- Ears -->
+                                    <rect x="3" y="2" width="2" height="2" fill="#a855f7"/>
+                                    <rect x="11" y="2" width="2" height="2" fill="#a855f7"/>
+                                    <rect x="4" y="3" width="1" height="1" fill="#ec4899"/>
+                                    <rect x="11" y="3" width="1" height="1" fill="#ec4899"/>
+                                    <!-- Head -->
+                                    <rect x="3" y="4" width="10" height="8" fill="#1e1b4b"/>
+                                    <rect x="2" y="5" width="12" height="6" fill="#312e81"/>
+                                    <!-- Visor / Cyberpunk Glasses -->
+                                    <rect x="3" y="6" width="10" height="3" fill="#06b6d4"/>
+                                    <rect x="4" y="7" width="3" height="1" fill="#ffffff"/>
+                                    <rect x="9" y="7" width="3" height="1" fill="#ffffff"/>
+                                    <!-- Nose & Mouth -->
+                                    <rect x="7" y="9" width="2" height="1" fill="#ec4899"/>
+                                    <rect x="6" y="10" width="4" height="1" fill="#a855f7"/>
+                                    <!-- Body / Collar -->
+                                    <rect x="4" y="12" width="8" height="2" fill="#ec4899"/>
+                                    <rect x="7" y="12" width="2" height="2" fill="#f59e0b"/>
+                                </svg>
+                            </div>
+                            <div class="mt-4 flex items-center justify-between text-xs text-slate-400">
+                                <span>ფენები: <strong class="text-white">4</strong></span>
+                                <span>პალიტრა: <strong class="text-neon-cyan">CyberNeon</strong></span>
+                                <button onclick="switchTab('studio')" class="text-neon-purple hover:underline font-semibold">დახატე შენც →</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Row -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="glass-card p-5 rounded-2xl border border-white/10">
+                    <div class="text-neon-purple text-2xl mb-1"><i class="fa-solid fa-layer-group"></i></div>
+                    <div class="text-2xl sm:text-3xl font-extrabold text-white">5 მოდული</div>
+                    <div class="text-xs sm:text-sm text-slate-400 mt-1">სტრუქტურირებული გაკვეთილები</div>
+                </div>
+                <div class="glass-card p-5 rounded-2xl border border-white/10">
+                    <div class="text-neon-cyan text-2xl mb-1"><i class="fa-solid fa-border-all"></i></div>
+                    <div class="text-2xl sm:text-3xl font-extrabold text-white">32×32</div>
+                    <div class="text-xs sm:text-sm text-slate-400 mt-1">ინტერაქციული სავარჯიშო ტილო</div>
+                </div>
+                <div class="glass-card p-5 rounded-2xl border border-white/10">
+                    <div class="text-neon-pink text-2xl mb-1"><i class="fa-solid fa-swatchbook"></i></div>
+                    <div class="text-2xl sm:text-3xl font-extrabold text-white">4 პალიტრა</div>
+                    <div class="text-xs sm:text-sm text-slate-400 mt-1">პროფესიონალური ფერთა გამა</div>
+                </div>
+                <div class="glass-card p-5 rounded-2xl border border-white/10">
+                    <div class="text-neon-amber text-2xl mb-1"><i class="fa-solid fa-certificate"></i></div>
+                    <div class="text-2xl sm:text-3xl font-extrabold text-white">სერტიფიკატი</div>
+                    <div class="text-xs sm:text-sm text-slate-400 mt-1">ტესტის წარმატებით გავლისას</div>
+                </div>
+            </div>
+
+            <!-- Platform Features / Roadmap -->
+            <div class="space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                    <div>
+                        <h2 class="text-2xl sm:text-3xl font-bold text-white">რას ისწავლით პლატფორმაზე?</h2>
+                        <p class="text-slate-400 text-sm mt-1">სრული გზამკვლევი დამწყებიდან ციფრულ ილუსტრატორამდე</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Feature 1 -->
+                    <div onclick="switchTab('courses')" class="glass-card glass-card-hover p-6 rounded-2xl cursor-pointer space-y-4">
+                        <div class="w-12 h-12 rounded-xl bg-neon-purple/20 border border-neon-purple/40 flex items-center justify-center text-neon-purple text-xl">
+                            <i class="fa-solid fa-book-open"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white">1. თეორია და პრაქტიკა</h3>
+                        <p class="text-slate-400 text-sm leading-relaxed">
+                            შეისწავლეთ პიქსელების განლაგების წესები (Jaggies-ის თავიდან აცილება), ფერების თეორია, Hue Shifting და მოცულობითი დაჩრდილვა.
+                        </p>
+                        <div class="text-neon-purple text-sm font-semibold flex items-center gap-1.5 pt-2">
+                            კურსებზე გადასვლა <i class="fa-solid fa-arrow-right text-xs"></i>
+                        </div>
+                    </div>
+
+                    <!-- Feature 2 -->
+                    <div onclick="switchTab('studio')" class="glass-card glass-card-hover p-6 rounded-2xl cursor-pointer space-y-4">
+                        <div class="w-12 h-12 rounded-xl bg-neon-cyan/20 border border-neon-cyan/40 flex items-center justify-center text-neon-cyan text-xl">
+                            <i class="fa-solid fa-paintbrush"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white">2. ცოცხალი სავარჯიშო სტუდია</h3>
+                        <p class="text-slate-400 text-sm leading-relaxed">
+                            არ გჭირდებათ დამატებითი პროგრამის ჩამოტვირთვა — პირდაპირ საიტზე გამოსცადეთ ფუნჯი, ჩასხმა, პიპეტი და შეინახეთ ნამუშევარი PNG ფორმატში.
+                        </p>
+                        <div class="text-neon-cyan text-sm font-semibold flex items-center gap-1.5 pt-2">
+                            ხატვის დაწყება <i class="fa-solid fa-arrow-right text-xs"></i>
+                        </div>
+                    </div>
+
+                    <!-- Feature 3 -->
+                    <div onclick="switchTab('tools')" class="glass-card glass-card-hover p-6 rounded-2xl cursor-pointer space-y-4">
+                        <div class="w-12 h-12 rounded-xl bg-neon-pink/20 border border-neon-pink/40 flex items-center justify-center text-neon-pink text-xl">
+                            <i class="fa-solid fa-keyboard"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white">3. ინსტრუმენტები და მალსახმობები</h3>
+                        <p class="text-slate-400 text-sm leading-relaxed">
+                            გაეცანით ArtPixel-ის სამუშაო გარემოს, ფენების (Layers) სისტემას, კადრების (Frames) მართვასა და სწრაფ კლავიატურულ კომბინაციებს.
+                        </p>
+                        <div class="text-neon-pink text-sm font-semibold flex items-center gap-1.5 pt-2">
+                            გზამკვლევის ნახვა <i class="fa-solid fa-arrow-right text-xs"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: COURSES (სასწავლო კურსები) ==================== -->
+        <section id="tab-courses" class="tab-section hidden space-y-8">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 glass-card p-6 rounded-2xl">
+                <div>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white">სასწავლო კურსები და მოდულები</h2>
+                    <p class="text-slate-400 text-sm mt-1">აირჩიეთ სასურველი გაკვეთილი, გაეცანით მასალას და მონიშნეთ პროგრესი</p>
+                </div>
+                <div class="flex items-center gap-3 bg-studio-900 px-4 py-2.5 rounded-xl border border-white/10">
+                    <i class="fa-solid fa-chart-line text-neon-emerald"></i>
+                    <span class="text-sm text-slate-300">დასრულებულია: <strong id="completedCountText" class="text-white">0 / 5</strong></span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Lessons List (Left Sidebar) -->
+                <div id="lessonsList" class="lg:col-span-5 space-y-3">
+                    <!-- Populated via JS -->
+                </div>
+
+                <!-- Interactive Lesson Reader (Right Panel) -->
+                <div class="lg:col-span-7">
+                    <div id="lessonReader" class="glass-card p-6 sm:p-8 rounded-2xl border border-white/10 min-h-[460px] flex flex-col justify-between">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: INTERACTIVE STUDIO (ინტერაქციული სტუდია) ==================== -->
+        <section id="tab-studio" class="tab-section hidden space-y-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 glass-card p-5 rounded-2xl">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-bold text-white flex items-center gap-2.5">
+                        <span class="w-3 h-3 rounded-full bg-neon-emerald animate-pulse"></span>
+                        ArtPixel ინტერაქციული სტუდია
+                    </h2>
+                    <p class="text-slate-400 text-xs sm:text-sm mt-0.5">პრაქტიკული სავარჯიშო სივრცე — დახატეთ, შეცვალეთ ბადე და გადმოწერეთ შედეგი</p>
+                </div>
+
+                <!-- Grid Size & Export Controls -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex items-center bg-studio-900 p-1 rounded-xl border border-white/10">
+                        <span class="text-xs text-slate-400 px-2">ბადე:</span>
+                        <button onclick="changeGridSize(8)" id="gridBtn-8" class="grid-size-btn px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition-all">8×8</button>
+                        <button onclick="changeGridSize(16)" id="gridBtn-16" class="grid-size-btn px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition-all bg-neon-purple text-white">16×16</button>
+                        <button onclick="changeGridSize(32)" id="gridBtn-32" class="grid-size-btn px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition-all">32×32</button>
+                    </div>
+
+                    <button onclick="downloadCanvasPNG()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-neon-cyan to-blue-600 text-white text-xs sm:text-sm font-bold hover:opacity-90 transition-all flex items-center gap-2 shadow-lg">
+                        <i class="fa-solid fa-download"></i> PNG შენახვა
+                    </button>
+                </div>
+            </div>
+
+            <!-- Studio Workspace Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- Left Toolbar: Drawing Tools & Actions -->
+                <div class="lg:col-span-3 glass-card p-5 rounded-2xl space-y-6">
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">ხატვის ინსტრუმენტები</h3>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button onclick="setTool('brush')" id="tool-brush" class="tool-btn active flex flex-col items-center justify-center p-3 rounded-xl border transition-all gap-1.5">
+                                <i class="fa-solid fa-paintbrush text-lg"></i>
+                                <span class="text-xs font-medium">ფუნჯი (B)</span>
+                            </button>
+                            <button onclick="setTool('eraser')" id="tool-eraser" class="tool-btn flex flex-col items-center justify-center p-3 rounded-xl border transition-all gap-1.5">
+                                <i class="fa-solid fa-eraser text-lg"></i>
+                                <span class="text-xs font-medium">საშლელი (E)</span>
+                            </button>
+                            <button onclick="setTool('bucket')" id="tool-bucket" class="tool-btn flex flex-col items-center justify-center p-3 rounded-xl border transition-all gap-1.5">
+                                <i class="fa-solid fa-fill-drip text-lg"></i>
+                                <span class="text-xs font-medium">ჩასხმა (G)</span>
+                            </button>
+                            <button onclick="setTool('eyedropper')" id="tool-eyedropper" class="tool-btn flex flex-col items-center justify-center p-3 rounded-xl border transition-all gap-1.5">
+                                <i class="fa-solid fa-eye-dropper text-lg"></i>
+                                <span class="text-xs font-medium">პიპეტი (I)</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">მოქმედებები</h3>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="undoCanvas()" class="p-2.5 rounded-xl bg-studio-800 hover:bg-studio-700 border border-white/10 text-xs font-medium flex items-center justify-center gap-1.5 transition-all">
+                                <i class="fa-solid fa-rotate-left text-neon-cyan"></i> უკან
+                            </button>
+                            <button onclick="redoCanvas()" class="p-2.5 rounded-xl bg-studio-800 hover:bg-studio-700 border border-white/10 text-xs font-medium flex items-center justify-center gap-1.5 transition-all">
+                                <i class="fa-solid fa-rotate-right text-neon-cyan"></i> წინ
+                            </button>
+                            <button onclick="toggleGridLines()" id="gridLinesBtn" class="col-span-2 p-2.5 rounded-xl bg-studio-800 hover:bg-studio-700 border border-neon-purple/40 text-xs font-medium flex items-center justify-center gap-2 transition-all">
+                                <i class="fa-solid fa-table-cells text-neon-purple"></i> ბადის ხაზები: ჩართულია
+                            </button>
+                            <button onclick="loadSampleArt()" class="col-span-2 p-2.5 rounded-xl bg-neon-purple/15 hover:bg-neon-purple/25 border border-neon-purple/30 text-neon-purple text-xs font-bold flex items-center justify-center gap-2 transition-all">
+                                <i class="fa-solid fa-wand-magic"></i> ნიმუშის ჩატვირთვა
+                            </button>
+                            <button onclick="clearCanvasWithConfirm()" class="col-span-2 p-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-400 text-xs font-bold flex items-center justify-center gap-2 transition-all">
+                                <i class="fa-solid fa-trash-can"></i> ტილოს გასუფთავება
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Center Canvas Area -->
+                <div class="lg:col-span-6 flex flex-col items-center justify-center glass-card p-6 rounded-2xl">
+                    <div class="w-full max-w-[440px] aspect-square bg-studio-900 rounded-xl p-2 border-2 border-white/10 shadow-2xl relative flex items-center justify-center">
+                        <canvas id="pixelCanvas" class="w-full h-full rounded-lg"></canvas>
+                    </div>
+                    <div class="mt-4 flex items-center justify-between w-full max-w-[440px] text-xs text-slate-400 font-mono">
+                        <span id="canvasCoords">კოორდინატი: X: 0, Y: 0</span>
+                        <span id="activeToolLabel">ინსტრუმენტი: ფუნჯი</span>
+                    </div>
+                </div>
+
+                <!-- Right Panel: Color Picker & Palettes -->
+                <div class="lg:col-span-3 glass-card p-5 rounded-2xl space-y-6">
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">აქტიური ფერი</h3>
+                        <div class="flex items-center gap-3 bg-studio-900 p-3 rounded-xl border border-white/10">
+                            <input type="color" id="customColorPicker" value="#a855f7" onchange="selectColor(this.value)" class="w-12 h-12 rounded-lg cursor-pointer bg-transparent border-0">
+                            <div>
+                                <div id="currentColorHex" class="font-mono text-sm font-bold text-white uppercase">#A855F7</div>
+                                <div class="text-xs text-slate-400">დააჭირეთ შესაცვლელად</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">პალიტრები</h3>
+                            <select id="paletteSelector" onchange="renderPalette(this.value)" class="bg-studio-900 text-xs text-white border border-white/15 rounded-lg px-2 py-1 focus:outline-none focus:border-neon-purple">
+                                <option value="cyberpunk">Cyberpunk</option>
+                                <option value="gameboy">Retro GameBoy</option>
+                                <option value="sunset">მზის ჩასვლა</option>
+                                <option value="pastel">პასტელური</option>
+                            </select>
+                        </div>
+                        <div id="paletteSwatches" class="grid grid-cols-4 gap-2">
+                            <!-- Swatches injected by JS -->
+                        </div>
+                    </div>
+
+                    <div class="p-3.5 rounded-xl bg-neon-cyan/10 border border-neon-cyan/25 text-xs text-slate-300 space-y-1.5">
+                        <div class="font-bold text-neon-cyan flex items-center gap-1.5">
+                            <i class="fa-solid fa-lightbulb"></i> სწრაფი რჩევა:
+                        </div>
+                        <p class="leading-relaxed">
+                            გამოიყენეთ <strong>ჩასხმა (Bucket)</strong> დიდი ფართობის შესაღებად, ხოლო <strong>პიპეტი</strong> ტილოდან არსებული ფერის ასაღებად.
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ==================== TAB 4: TOOLS & SHORTCUTS (ინსტრუმენტების გზამკვლევი) ==================== -->
+        <section id="tab-tools" class="tab-section hidden space-y-8">
+            <div class="glass-card p-6 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white">პლატფორმის ინსტრუმენტები და მალსახმობები</h2>
+                    <p class="text-slate-400 text-sm mt-1">ArtPixel-ის სამუშაო პანელების, ფენებისა და კლავიატურის კომბინაციების სრული ცნობარი</p>
+                </div>
+
+                <!-- Category Filter Buttons -->
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="filterTools('all')" class="tool-filter-btn active px-3.5 py-2 rounded-xl text-xs font-bold transition-all bg-neon-purple text-white">ყველა</button>
+                    <button onclick="filterTools('drawing')" class="tool-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all bg-studio-800 text-slate-300 hover:text-white">ხატვა</button>
+                    <button onclick="filterTools('layers')" class="tool-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all bg-studio-800 text-slate-300 hover:text-white">ფენები და კადრები</button>
+                    <button onclick="filterTools('shortcuts')" class="tool-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all bg-studio-800 text-slate-300 hover:text-white">მალსახმობები</button>
+                </div>
+            </div>
+
+            <div id="toolsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+        <!-- ==================== TAB 5: QUIZ (ცოდნის შემოწმება) ==================== -->
+        <section id="tab-quiz" class="tab-section hidden max-w-3xl mx-auto space-y-6">
+            <div class="glass-card p-6 sm:p-8 rounded-3xl border border-white/10">
+                <div class="flex items-center justify-between pb-6 border-b border-white/10">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-neon-amber">შემაჯამებელი ტესტი</span>
+                        <h2 class="text-2xl font-bold text-white mt-1">შეამოწმე შენი ცოდნა ArtPixel-ში</h2>
+                    </div>
+                    <div id="quizProgressPill" class="px-3.5 py-1.5 rounded-xl bg-studio-900 border border-white/10 font-mono text-sm font-bold text-neon-cyan">
+                        1 / 5
+                    </div>
+                </div>
+
+                <!-- Quiz Content Container -->
+                <div id="quizBody" class="py-6">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="glass-card border-t border-white/10 mt-12 py-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+            <div class="flex items-center gap-2">
+                <span class="font-bold text-white">ArtPixel აკადემია</span>
+                <span>•</span>
+                <span>ციფრული ხელოვნებისა და პიქსელ-არტის საგანმანათლებლო პლატფორმა</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <button onclick="resetAllProgress()" class="hover:text-rose-400 transition-colors">პროგრესის განულება</button>
+                <span>© 2026 ArtPixel Georgia</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Confirm Modal (Custom replacement for confirm()) -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="glass-card max-w-sm w-full p-6 rounded-2xl border border-white/15 space-y-4">
+            <h3 id="confirmModalTitle" class="text-lg font-bold text-white">დადასტურება</h3>
+            <p id="confirmModalText" class="text-sm text-slate-300">დარწმუნებული ხართ?</p>
+            <div class="flex justify-end gap-3 pt-2">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-studio-800 hover:bg-studio-700 text-xs font-bold text-slate-300">გაუქმება</button>
+                <button id="confirmModalYesBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white">დიახ, შესრულება</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== DATA: COURSES (სასწავლო კურსები) ====================
+        const coursesData = [
+            {
+                id: 1,
+                title: "პიქსელ-არტის საფუძვლები",
+                duration: "10 წთ",
+                level: "დამწყები",
+                icon: "fa-border-all",
+                color: "text-neon-purple",
+                summary: "გაიგეთ რა არის პიქსელ-არტი, როგორ ავირჩიოთ სწორი რეზოლუცია (16x16, 32x32) და როგორ ავიცილოთ თავიდან 'Jaggies' (ტეხილი ხაზები).",
+                content: `
+                    <p class="mb-4"><strong>პიქსელ-არტი</strong> არის ციფრული ხელოვნების ფორმა, სადაც გამოსახულება იქმნება და რედაქტირდება თითოეული პიქსელის დონეზე. ArtPixel პლატფორმაზე მუშაობისას უმნიშვნელოვანესია სწორი ბადის (Canvas) შერჩევა.</p>
+                    <div class="bg-studio-900/90 p-4 rounded-xl border border-white/10 mb-4 space-y-2">
+                        <div class="font-bold text-neon-purple text-sm"><i class="fa-solid fa-check-circle mr-1.5"></i> ოქროს წესები დამწყებთათვის:</div>
+                        <ul class="list-disc list-inside text-sm text-slate-300 space-y-1.5">
+                            <li><strong>დაიწყეთ მცირე ზომით:</strong> 16×16 ან 32×32 იდეალურია პირველი ობიექტებისა და სპრაიტებისთვის.</li>
+                            <li><strong>ხაზების სისუფთავე (Line Art):</strong> მოერიდეთ ზედმეტ კუთხოვან პიქსელებს მრუდე ხაზებში (ე.წ. <em>Doubles</em>).</li>
+                            <li><strong>სიმეტრიის ხელსაწყო:</strong> პერსონაჟების ხატვისას ჩართეთ ჰორიზონტალური სიმეტრია დროის დასაზოგად.</li>
+                        </ul>
+                    </div>
+                `,
+                tip: "სცადეთ სტუდიაში 16x16 ბადეზე მარტივი გულის ან ხმლის დახატვა!"
+            },
+            {
+                id: 2,
+                title: "ფერების თეორია და პალიტრები",
+                duration: "15 წთ",
+                level: "დამწყები",
+                icon: "fa-palette",
+                color: "text-neon-cyan",
+                summary: "შეზღუდული პალიტრების ძალა და Hue Shifting ტექნიკა — როგორ გავხადოთ ნახატი ცოცხალი და ჰარმონიული.",
+                content: `
+                    <p class="mb-4">ArtPixel-ში წარმატებული ნამუშევრის საიდუმლო <strong>შეზღუდული ფერთა პალიტრაა</strong>. ნაცვლად 50 სხვადასხვა ფერისა, პროფესიონალები იყენებენ 8-დან 16 ფერამდე.</p>
+                    <div class="bg-studio-900/90 p-4 rounded-xl border border-white/10 mb-4 space-y-2">
+                        <div class="font-bold text-neon-cyan text-sm"><i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i> რა არის Hue Shifting?</div>
+                        <p class="text-sm text-slate-300 leading-relaxed">
+                            ჩრდილის დადებისას ნუ გამოიყენებთ უბრალოდ იგივე ფერის უფრო მუქ ვერსიას (შავის დამატებით). გადაწიეთ ფერის ტონი (Hue) ცივი ფერებისკენ (ლურჯი/იისფერი), ხოლო განათებულ ადგილებში — თბილი ფერებისკენ (ყვითელი/ნარინჯისფერი).
+                        </p>
+                    </div>
+                `,
+                tip: "სტუდიაში სცადეთ 'მზის ჩასვლა' ან 'Cyberpunk' პალიტრა ფერების ჰარმონიის სანახავად."
+            },
+            {
+                id: 3,
+                title: "განათება და ჩრდილები (Shading)",
+                duration: "18 წთ",
+                level: "საშუალო",
+                icon: "fa-circle-half-stroke",
+                color: "text-neon-pink",
+                summary: "სინათლის წყაროს განსაზღვრა, მოცულობის შექმნა და Dithering (პიქსელური გრადიენტი) ტექნიკა.",
+                content: `
+                    <p class="mb-4">ბრტყელი ობიექტის მოცულობით ფიგურად გადასაქცევად აუცილებელია <strong>სინათლის წყაროს</strong> ზუსტი განსაზღვრა (მაგალითად, ზედა მარცხენა კუთხიდან).</p>
+                    <div class="bg-studio-900/90 p-4 rounded-xl border border-white/10 mb-4 space-y-2">
+                        <div class="font-bold text-neon-pink text-sm"><i class="fa-solid fa-chess-board mr-1.5"></i> ძირითადი ტექნიკები:</div>
+                        <ul class="list-disc list-inside text-sm text-slate-300 space-y-1.5">
+                            <li><strong>Pillow Shading-ის თავიდან აცილება:</strong> არ დაჩრდილოთ ობიექტი მხოლოდ კიდეებიდან ცენტრისკენ.</li>
+                            <li><strong>Dithering (ჭადრაკული გადასვლა):</strong> ორი ფერის ჭადრაკულად შერევა ქმნის რბილი გრადიენტის ილუზიას.</li>
+                            <li><strong>Rim Light (კონტურული განათება):</strong> ობიექტის უკანა კიდეზე თხელი ნათელი ხაზი გამოკვეთს ფიგურას ფონიდან.</li>
+                        </ul>
+                    </div>
+                `,
+                tip: "ყოველთვის მონიშნეთ სინათლის მიმართულება ხატვის დაწყებამდე."
+            },
+            {
+                id: 4,
+                title: "ანიმაცია და სპრაიტები (Sprites)",
+                duration: "20 წთ",
+                level: "საშუალო",
+                icon: "fa-film",
+                color: "text-neon-amber",
+                summary: "კადრების (Frames) მართვა ArtPixel-ში, Onion Skinning ფუნქცია და თამაშის პერსონაჟის გაცოცხლება.",
+                content: `
+                    <p class="mb-4">ArtPixel-ის ქვედა პანელზე განთავსებულია <strong>Timeline (დროის ხაზი)</strong>, სადაც შეგიძლიათ შექმნათ კადრ-კადრ (Frame-by-Frame) ანიმაცია ვიდეო თამაშებისთვის.</p>
+                    <div class="bg-studio-900/90 p-4 rounded-xl border border-white/10 mb-4 space-y-2">
+                        <div class="font-bold text-neon-amber text-sm"><i class="fa-solid fa-layer-group mr-1.5"></i> ანიმაციის ინსტრუმენტები:</div>
+                        <ul class="list-disc list-inside text-sm text-slate-300 space-y-1.5">
+                            <li><strong>Onion Skin (ხახვის ფენა):</strong> გაჩვენებთ წინა და მომდევნო კადრების გამჭვირვალე კონტურს მოძრაობის სიზუსტისთვის.</li>
+                            <li><strong>Idle ანიმაცია:</strong> პერსონაჟის სუნთქვის ეფექტი სულ რაღაც 2-4 კადრით (1-2 პიქსელით ზემოთ-ქვემოთ მოძრაობით).</li>
+                            <li><strong>FPS კონტროლი:</strong> პიქსელ-არტ ანიმაციებისთვის ოპტიმალური სიჩქარეა 8-დან 12 კადრამდე წამში.</li>
+                        </ul>
+                    </div>
+                `,
+                tip: "გამოიყენეთ Alt + N ახალი კადრის სწრაფად დასამატებლად."
+            },
+            {
+                id: 5,
+                title: "ექსპორტი და პროექტის მართვა",
+                duration: "12 წთ",
+                level: "პროფესიონალი",
+                icon: "fa-file-export",
+                color: "text-neon-emerald",
+                summary: "ნამუშევრის მასშტაბირება ხარისხის დაკარგვის გარეშე (Nearest Neighbor), Sprite Sheet და GIF ექსპორტი.",
+                content: `
+                    <p class="mb-4">როდესაც ნამუშევარი მზადაა, ArtPixel გაძლევთ საშუალებას შეინახოთ იგი სხვადასხვა ფორმატში, როგორც სოციალური ქსელებისთვის, ისე თამაშის ძრავებისთვის (Unity, Godot).</p>
+                    <div class="bg-studio-900/90 p-4 rounded-xl border border-white/10 mb-4 space-y-2">
+                        <div class="font-bold text-neon-emerald text-sm"><i class="fa-solid fa-download mr-1.5"></i> ექსპორტის რეკომენდაციები:</div>
+                        <ul class="list-disc list-inside text-sm text-slate-300 space-y-1.5">
+                            <li><strong>მასშტაბი (Scale 1000%+):</strong> სოციალურ ქსელში ასატვირთად გაზარდეთ ზომა 10x-ით <em>Nearest Neighbor</em> ალგორითმით, რომ პიქსელები არ გაიბუნდოს.</li>
+                            <li><strong>PNG ფორმატი:</strong> საუკეთესოა გამჭვირვალე ფონისა და მკვეთრი ფერების შესანარჩუნებლად.</li>
+                            <li><strong>Sprite Sheet:</strong> ყველა კადრის ერთიან სურათად გაერთიანება თამაშების დეველოპერებისთვის.</li>
+                        </ul>
+                    </div>
+                `,
+                tip: "ჩვენს სტუდიაში 'PNG შენახვა' ავტომატურად აკეთებს ხარისხიან ექსპორტს!"
+            }
+        ];
+
+        // ==================== DATA: TOOLS & SHORTCUTS ====================
+        const toolsData = [
+            { category: 'drawing', icon: 'fa-paintbrush', color: 'text-neon-purple', title: 'პიქსელ-ფუნჯი (Brush)', key: 'B', desc: 'ძირითადი ხელსაწყო თითოეული პიქსელის ზუსტი დახატვისთვის. შესაძლებელია ზომის (1px - 4px) რეგულირება.' },
+            { category: 'drawing', icon: 'fa-fill-drip', color: 'text-neon-cyan', title: 'ჩასხმა (Paint Bucket)', key: 'G', desc: 'ერთი დაწკაპუნებით ავსებს ჩაკეტილ სივრცეს ან ცვლის ერთი ფერის მქონე მეზობელ პიქსელებს.' },
+            { category: 'drawing', icon: 'fa-eye-dropper', color: 'text-neon-pink', title: 'პიპეტი (Eyedropper)', key: 'I', desc: 'იღებს ფერს ტილოს ნებისმიერი წერტილიდან და აქცევს მას აქტიურ სამუშაო ფერად.' },
+            { category: 'drawing', icon: 'fa-eraser', color: 'text-rose-400', title: 'საშლელი (Eraser)', key: 'E', desc: 'შლის პიქსელებს და ტოვებს გამჭვირვალე (Alpha) ფონს.' },
+            { category: 'layers', icon: 'fa-layer-group', color: 'text-neon-amber', title: 'ფენების მენეჯერი (Layers)', key: 'L', desc: 'საშუალებას გაძლევთ განაცალკევოთ ფონი, კონტური, ფერები და ჩრდილები ერთმანეთის დაუზიანებლად.' },
+            { category: 'layers', icon: 'fa-film', color: 'text-neon-emerald', title: 'ანიმაციის კადრები (Frames)', key: 'Alt + N', desc: 'ამატებს ახალ კადრს დროის ხაზზე სპრაიტების მოძრაობის შესაქმნელად.' },
+            { category: 'layers', icon: 'fa-ghost', color: 'text-indigo-400', title: 'Onion Skinning', key: 'O', desc: 'აჩვენებს წინა და შემდეგი კადრების სილუეტს ანიმაციის სიზუსტის გასაკონტროლებლად.' },
+            { category: 'shortcuts', icon: 'fa-rotate-left', color: 'text-sky-400', title: 'მოქმედების დაბრუნება (Undo)', key: 'Ctrl + Z', desc: 'აბრუნებს ბოლო შესრულებულ მოქმედებას 50 ნაბიჯამდე ისტორიაში.' },
+            { category: 'shortcuts', icon: 'fa-table-cells', color: 'text-purple-400', title: 'ბადის ჩართვა/გამორთვა', key: 'Ctrl + G', desc: 'აჩენს ან მალავს პიქსელების გამყოფ ბადეს ნახატის უკეთ შესაფასებლად.' }
+        ];
+
+        // ==================== DATA: QUIZ (ცოდნის შემოწმება) ====================
+        const quizQuestions = [
+            {
+                question: "რომელი რეზოლუციაა საუკეთესო დამწყებთათვის პირველი პიქსელ-არტ ობიექტის შესაქმნელად?",
+                options: ["1920×1080 პიქსელი", "16×16 ან 32×32 პიქსელი", "500×500 პიქსელი", "4000×4000 პიქსელი"],
+                correct: 1,
+                explanation: "მცირე რეზოლუცია (16×16 ან 32×32) გეხმარებათ ისწავლოთ თითოეული პიქსელის მნიშვნელობა ზედმეტი დეტალების გარეშე."
+            },
+            {
+                question: "რას გულისხმობს ტექნიკა 'Hue Shifting' ფერების შერჩევისას?",
+                options: [
+                    "მხოლოდ შავი და თეთრი ფერების გამოყენებას",
+                    "ჩრდილისკენ ფერის ტონის შეცვლას ცივი ფერებისკენ, ხოლო სინათლისკენ — თბილი ფერებისკენ",
+                    "ფერების შემთხვევით შერევას",
+                    "ტილოს ავტომატურ გაფერადებას"
+                ],
+                correct: 1,
+                explanation: "Hue Shifting ნახატს ბუნებრივ სითბოსა და სიღრმეს ანიჭებს, ნაცვლად მოსაწყენი მონოქრომული ჩრდილებისა."
+            },
+            {
+                question: "რომელი ინსტრუმენტი გამოიყენება ტილოდან არსებული ფერის სწრაფად ასაღებად?",
+                options: ["საშლელი (Eraser)", "ჩასხმა (Bucket)", "პიპეტი (Eyedropper - I)", "მონიშვნა (Lasso)"],
+                correct: 2,
+                explanation: "პიპეტი (Eyedropper, კლავიში I) საშუალებას გაძლევთ ტილოს ნებისმიერი პიქსელიდან აიღოთ ზუსტი ფერი."
+            },
+            {
+                question: "რა ფუნქციას ასრულებს 'Onion Skinning' ArtPixel-ის ანიმაციის რეჟიმში?",
+                options: [
+                    "ზრდის ნახატის კონტრასტს",
+                    "აჩვენებს წინა და მომდევნო კადრების გამჭვირვალე კონტურს მოძრაობის გასასწორებლად",
+                    "შლის ყველა ფენას",
+                    "ინახავს ფაილს JPEG ფორმატში"
+                ],
+                correct: 1,
+                explanation: "Onion Skinning აუცილებელია კადრ-კადრ ანიმაციისას, რათა დაინახოთ პერსონაჟის წინა პოზიცია."
+            },
+            {
+                question: "რომელი ალგორითმით უნდა გავზარდოთ პიქსელ-არტის ზომა ექსპორტისას, რომ პიქსელები არ გაიბუნდოს?",
+                options: ["Gaussian Blur", "Nearest Neighbor (უახლოესი მეზობელი)", "Bicubic Smooth", "Motion Blur"],
+                correct: 1,
+                explanation: "Nearest Neighbor ინარჩუნებს პიქსელების მკვეთრ კუთხეებს და არ ამატებს ბუნდოვან გადასვლებს."
+            }
+        ];
+
+        // ==================== STATE MANAGEMENT ====================
+        let completedLessons = JSON.parse(localStorage.getItem('artpixel_completed_lessons')) || [];
+        let activeLessonId = 1;
+        let currentQuizIndex = 0;
+        let quizScore = 0;
+        let quizAnswered = false;
+
+        // ==================== NAVIGATION & PROGRESS ====================
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+            const target = document.getElementById(`tab-${tabId}`);
+            if (target) target.classList.remove('hidden');
+
+            // Update desktop nav buttons
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabId) {
+                    btn.classList.add('bg-neon-purple', 'text-white', 'shadow-md');
+                    btn.classList.remove('text-slate-300', 'hover:text-white');
+                } else {
+                    btn.classList.remove('bg-neon-purple', 'text-white', 'shadow-md');
+                    btn.classList.add('text-slate-300', 'hover:text-white');
+                }
+            });
+
+            // Update mobile nav buttons
+            document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabId) {
+                    btn.classList.add('bg-studio-800', 'text-white');
+                } else {
+                    btn.classList.remove('bg-studio-800', 'text-white');
+                }
+            });
+
+            if (tabId === 'studio') {
+                setTimeout(resizeAndRenderCanvas, 30);
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobileMenu');
+            menu.classList.toggle('hidden');
+        }
+
+        function updateGlobalProgress() {
+            const total = coursesData.length;
+            const completed = completedLessons.length;
+            const percent = Math.round((completed / total) * 100);
+
+            document.getElementById('headerProgressBar').style.width = `${percent}%`;
+            document.getElementById('headerProgressText').textContent = `${percent}%`;
+            const countEl = document.getElementById('completedCountText');
+            if (countEl) countEl.textContent = `${completed} / ${total}`;
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'border-neon-emerald/50 bg-studio-900/95 text-emerald-300',
+                info: 'border-neon-cyan/50 bg-studio-900/95 text-cyan-300',
+                purple: 'border-neon-purple/50 bg-studio-900/95 text-purple-300'
+            };
+            const icons = {
+                success: 'fa-circle-check text-neon-emerald',
+                info: 'fa-circle-info text-neon-cyan',
+                purple: 'fa-sparkles text-neon-purple'
+            };
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-2xl text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // ==================== COURSES LOGIC ====================
+        function renderLessonsList() {
+            const listEl = document.getElementById('lessonsList');
+            listEl.innerHTML = coursesData.map(lesson => {
+                const isDone = completedLessons.includes(lesson.id);
+                const isActive = lesson.id === activeLessonId;
+                return `
+                    <div onclick="selectLesson(${lesson.id})" class="p-4 rounded-2xl border cursor-pointer transition-all flex items-center justify-between gap-3 ${
+                        isActive 
+                        ? 'bg-studio-700/90 border-neon-purple shadow-lg' 
+                        : 'glass-card border-white/10 hover:border-white/25'
+                    }">
+                        <div class="flex items-center gap-3.5">
+                            <div class="w-10 h-10 rounded-xl bg-studio-900 flex items-center justify-center ${lesson.color} border border-white/10 shrink-0">
+                                <i class="fa-solid ${lesson.icon}"></i>
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-mono text-slate-400">მოდული 0${lesson.id}</span>
+                                    <span class="text-[11px] px-2 py-0.5 rounded bg-studio-900 text-slate-300">${lesson.level}</span>
+                                </div>
+                                <h4 class="font-bold text-sm sm:text-base text-white mt-0.5">${lesson.title}</h4>
+                            </div>
+                        </div>
+                        <div class="shrink-0">
+                            ${isDone 
+                                ? '<span class="w-7 h-7 rounded-full bg-neon-emerald/20 text-neon-emerald flex items-center justify-center text-xs"><i class="fa-solid fa-check"></i></span>' 
+                                : '<span class="w-7 h-7 rounded-full bg-studio-900 text-slate-500 flex items-center justify-center text-xs"><i class="fa-solid fa-chevron-right"></i></span>'}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function selectLesson(id) {
+            activeLessonId = id;
+            renderLessonsList();
+            renderLessonReader();
+        }
+
+        function renderLessonReader() {
+            const lesson = coursesData.find(l => l.id === activeLessonId);
+            if (!lesson) return;
+            const isDone = completedLessons.includes(lesson.id);
+            const reader = document.getElementById('lessonReader');
+
+            reader.innerHTML = `
+                <div class="space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-white/10">
+                        <div class="flex items-center gap-2.5">
+                            <span class="px-2.5 py-1 rounded-lg bg-neon-purple/20 text-neon-purple text-xs font-bold">გაკვეთილი #${lesson.id}</span>
+                            <span class="text-xs text-slate-400"><i class="fa-regular fa-clock mr-1"></i> ${lesson.duration}</span>
+                        </div>
+                        <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-studio-900 text-slate-300 border border-white/10">დონე: ${lesson.level}</span>
+                    </div>
+
+                    <h3 class="text-2xl font-extrabold text-white">${lesson.title}</h3>
+                    <p class="text-slate-300 text-sm italic border-l-2 border-neon-cyan pl-3">${lesson.summary}</p>
+                    
+                    <div class="text-slate-200 text-sm sm:text-base leading-relaxed">
+                        ${lesson.content}
+                    </div>
+
+                    <div class="p-4 rounded-xl bg-neon-amber/10 border border-neon-amber/30 flex items-start gap-3">
+                        <i class="fa-solid fa-lightbulb text-neon-amber mt-0.5"></i>
+                        <div class="text-xs sm:text-sm text-amber-100">
+                            <strong>პრაქტიკული დავალება:</strong> ${lesson.tip}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-6 mt-6 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+                    <button onclick="switchTab('studio')" class="px-4 py-2.5 rounded-xl bg-studio-800 hover:bg-studio-700 border border-white/15 text-xs sm:text-sm font-bold text-neon-cyan flex items-center gap-2 transition-all">
+                        <i class="fa-solid fa-palette"></i> სტუდიაში პრაქტიკა
+                    </button>
+
+                    <button onclick="toggleLessonComplete(${lesson.id})" class="px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 transition-all ${
+                        isDone 
+                        ? 'bg-neon-emerald/20 text-neon-emerald border border-neon-emerald/40' 
+                        : 'bg-gradient-to-r from-neon-purple to-neon-pink text-white shadow-lg hover:opacity-95'
+                    }">
+                        <i class="fa-solid ${isDone ? 'fa-circle-check' : 'fa-check'}"></i>
+                        ${isDone ? 'შესრულებულია' : 'მონიშნე შესრულებულად'}
+                    </button>
+                </div>
+            `;
+        }
+
+        function toggleLessonComplete(id) {
+            if (completedLessons.includes(id)) {
+                completedLessons = completedLessons.filter(item => item !== id);
+                showToast('გაკვეთილის სტატუსი განახლდა', 'info');
+            } else {
+                completedLessons.push(id);
+                showToast('გილოცავთ! გაკვეთილი მონიშნულია შესრულებულად', 'success');
+                // Automatically advance to next lesson if available
+                if (id < coursesData.length) {
+                    activeLessonId = id + 1;
+                }
+            }
+            localStorage.setItem('artpixel_completed_lessons', JSON.stringify(completedLessons));
+            updateGlobalProgress();
+            renderLessonsList();
+            renderLessonReader();
+        }
+
+        // ==================== INTERACTIVE PIXEL STUDIO LOGIC ====================
+        const palettes = {
+            cyberpunk: ['#09090f', '#1e1b4b', '#4c1d95', '#7e22ce', '#a855f7', '#ec4899', '#f43f5e', '#06b6d4', '#22d3ee', '#3b82f6', '#10b981', '#f59e0b', '#fde047', '#cbd5e1', '#94a3b8', '#ffffff'],
+            gameboy: ['#0f380f', '#306230', '#8bac0f', '#9bbc0f', '#1a472a', '#2d6a4f', '#52b788', '#95d5b2', '#081c15', '#1b4332', '#40916c', '#74c69d', '#b7e4c7', '#d8f3dc', '#e9edc9', '#fefae0'],
+            sunset: ['#1a0b2e', '#3d155f', '#7209b7', '#b5179e', '#f72585', '#ff4d6d', '#ff758f', '#ff8fa3', '#ff9e00', '#ffaa00', '#ffbd00', '#ffd000', '#ffe169', '#fff3b0', '#335c67', '#ffffff'],
+            pastel: ['#2b2d42', '#8d99ae', '#edf2f4', '#ffadad', '#ffd6a5', '#fdffb6', '#caffbf', '#9bf6ff', '#a0c4ff', '#bdb2ff', '#ffc6ff', '#f1c0e8', '#cfbaf0', '#a3c4f3', '#90dbf4', '#b9fbc0']
+        };
+
+        let gridSize = 16;
+        let pixelGrid = [];
+        let historyStack = [];
+        let redoStack = [];
+        let currentTool = 'brush';
+        let currentColor = '#a855f7';
+        let showGridLines = true;
+        let isDrawing = false;
+
+        const canvas = document.getElementById('pixelCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function initGrid(size) {
+            gridSize = size;
+            pixelGrid = Array.from({ length: gridSize }, () => Array(gridSize).fill(null));
+            historyStack = [];
+            redoStack = [];
+            saveHistoryState();
+        }
+
+        function saveHistoryState() {
+            const snapshot = pixelGrid.map(row => [...row]);
+            historyStack.push(snapshot);
+            if (historyStack.length > 30) historyStack.shift();
+        }
+
+        function undoCanvas() {
+            if (historyStack.length > 1) {
+                const current = historyStack.pop();
+                redoStack.push(current);
+                pixelGrid = historyStack[historyStack.length - 1].map(row => [...row]);
+                renderCanvas();
+                showToast('მოქმედება დაბრუნდა', 'info');
+            }
+        }
+
+        function redoCanvas() {
+            if (redoStack.length > 0) {
+                const next = redoStack.pop();
+                historyStack.push(next.map(row => [...row]));
+                pixelGrid = next.map(row => [...row]);
+                renderCanvas();
+                showToast('მოქმედება აღდგა', 'info');
+            }
+        }
+
+        function changeGridSize(newSize) {
+            document.querySelectorAll('.grid-size-btn').forEach(btn => {
+                btn.classList.remove('bg-neon-purple', 'text-white');
+                btn.classList.add('text-slate-400');
+            });
+            const activeBtn = document.getElementById(`gridBtn-${newSize}`);
+            if (activeBtn) {
+                activeBtn.classList.add('bg-neon-purple', 'text-white');
+                activeBtn.classList.remove('text-slate-400');
+            }
+            initGrid(newSize);
+            renderCanvas();
+            showToast(`ბადის ზომა შეიცვალა: ${newSize}×${newSize}`, 'purple');
+        }
+
+        function setTool(tool) {
+            currentTool = tool;
+            const labels = {
+                brush: 'ფუნჯი',
+                eraser: 'საშლელი',
+                bucket: 'ჩასხმა',
+                eyedropper: 'პიპეტი'
+            };
+            document.getElementById('activeToolLabel').textContent = `ინსტრუმენტი: ${labels[tool]}`;
+            
+            document.querySelectorAll('.tool-btn').forEach(btn => {
+                btn.classList.remove('bg-neon-purple/20', 'border-neon-purple', 'text-white');
+                btn.classList.add('bg-studio-800', 'border-white/10', 'text-slate-300');
+            });
+            const activeBtn = document.getElementById(`tool-${tool}`);
+            if (activeBtn) {
+                activeBtn.classList.add('bg-neon-purple/20', 'border-neon-purple', 'text-white');
+                activeBtn.classList.remove('bg-studio-800', 'border-white/10', 'text-slate-300');
+            }
+        }
+
+        function selectColor(hex) {
+            currentColor = hex;
+            document.getElementById('customColorPicker').value = hex;
+            document.getElementById('currentColorHex').textContent = hex.toUpperCase();
+            if (currentTool === 'eraser' || currentTool === 'eyedropper') {
+                setTool('brush');
+            }
+        }
+
+        function renderPalette(paletteKey) {
+            const container = document.getElementById('paletteSwatches');
+            const colors = palettes[paletteKey] || palettes.cyberpunk;
+            container.innerHTML = colors.map(color => `
+                <button onclick="selectColor('${color}')" style="background-color: ${color};" 
+                    class="w-full aspect-square rounded-lg border border-white/20 hover:scale-110 transition-transform shadow-sm" 
+                    title="${color}">
+                </button>
+            `).join('');
+        }
+
+        function toggleGridLines() {
+            showGridLines = !showGridLines;
+            const btn = document.getElementById('gridLinesBtn');
+            btn.innerHTML = `<i class="fa-solid fa-table-cells text-neon-purple"></i> ბადის ხაზები: ${showGridLines ? 'ჩართულია' : 'გამორთულია'}`;
+            renderCanvas();
+        }
+
+        function resizeAndRenderCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const size = Math.floor(rect.width - 16);
+            if (size > 0) {
+                canvas.width = size;
+                canvas.height = size;
+                renderCanvas();
+            }
+        }
+
+        function renderCanvas() {
+            const w = canvas.width;
+            const h = canvas.height;
+            const cellSize = w / gridSize;
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Draw subtle checkerboard transparency pattern
+            for (let y = 0; y < gridSize; y++) {
+                for (let x = 0; x < gridSize; x++) {
+                    ctx.fillStyle = (x + y) % 2 === 0 ? '#131320' : '#181828';
+                    ctx.fillRect(x * cellSize, y * cellSize, cellSize, cellSize);
+
+                    // Draw painted pixel
+                    if (pixelGrid[y][x]) {
+                        ctx.fillStyle = pixelGrid[y][x];
+                        ctx.fillRect(x * cellSize, y * cellSize, Math.ceil(cellSize), Math.ceil(cellSize));
+                    }
+                }
+            }
+
+            // Draw Grid Lines
+            if (showGridLines) {
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                for (let i = 0; i <= gridSize; i++) {
+                    const pos = Math.round(i * cellSize) + 0.5;
+                    ctx.moveTo(pos, 0);
+                    ctx.lineTo(pos, h);
+                    ctx.moveTo(0, pos);
+                    ctx.lineTo(w, pos);
+                }
+                ctx.stroke();
+            }
+        }
+
+        function getCellFromEvent(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            const x = Math.floor(((clientX - rect.left) / rect.width) * gridSize);
+            const y = Math.floor(((clientY - rect.top) / rect.height) * gridSize);
+            return {
+                x: Math.max(0, Math.min(gridSize - 1, x)),
+                y: Math.max(0, Math.min(gridSize - 1, y))
+            };
+        }
+
+        function floodFill(startX, startY, targetColor, replacementColor) {
+            if (targetColor === replacementColor) return;
+            const stack = [[startX, startY]];
+            while (stack.length > 0) {
+                const [x, y] = stack.pop();
+                if (x < 0 || x >= gridSize || y < 0 || y >= gridSize) continue;
+                if (pixelGrid[y][x] !== targetColor) continue;
+                pixelGrid[y][x] = replacementColor;
+                stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+            }
+        }
+
+        function applyToolAt(x, y, isInitialClick = false) {
+            document.getElementById('canvasCoords').textContent = `კოორდინატი: X: ${x + 1}, Y: ${y + 1}`;
+
+            if (currentTool === 'brush') {
+                pixelGrid[y][x] = currentColor;
+            } else if (currentTool === 'eraser') {
+                pixelGrid[y][x] = null;
+            } else if (currentTool === 'bucket' && isInitialClick) {
+                const targetColor = pixelGrid[y][x];
+                floodFill(x, y, targetColor, currentColor);
+            } else if (currentTool === 'eyedropper' && isInitialClick) {
+                const picked = pixelGrid[y][x];
+                if (picked) {
+                    selectColor(picked);
+                    showToast(`ფერი აღებულია: ${picked.toUpperCase()}`, 'info');
+                }
+            }
+            renderCanvas();
+        }
+
+        // Mouse & Touch Canvas Events
+        canvas.addEventListener('mousedown', (e) => {
+            isDrawing = true;
+            redoStack = [];
+            const { x, y } = getCellFromEvent(e);
+            applyToolAt(x, y, true);
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            const { x, y } = getCellFromEvent(e);
+            document.getElementById('canvasCoords').textContent = `კოორდინატი: X: ${x + 1}, Y: ${y + 1}`;
+            if (isDrawing && (currentTool === 'brush' || currentTool === 'eraser')) {
+                applyToolAt(x, y, false);
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            if (isDrawing) {
+                isDrawing = false;
+                saveHistoryState();
+            }
+        });
+
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            isDrawing = true;
+            redoStack = [];
+            const { x, y } = getCellFromEvent(e);
+            applyToolAt(x, y, true);
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (isDrawing && (currentTool === 'brush' || currentTool === 'eraser')) {
+                const { x, y } = getCellFromEvent(e);
+                applyToolAt(x, y, false);
+            }
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', () => {
+            if (isDrawing) {
+                isDrawing = false;
+                saveHistoryState();
+            }
+        });
+
+        function loadSampleArt() {
+            changeGridSize(16);
+            // Draw a cute pixel heart / potion sample
+            const heartMap = [
+                "................",
+                "................",
+                "...RRR....RRR...",
+                "..RPPPR..RPPPR..",
+                ".RPWWPPRRPPPPPR.",
+                ".RPWPPPPPPPPPPR.",
+                ".RPPPPPPPPPPPPR.",
+                ".RPPPPPPPPPPPPR.",
+                "..RPPPPPPPPPPR..",
+                "...RPPPPPPPPR...",
+                "....RPPPPPPR....",
+                ".....RPPPPR.....",
+                "......RPPR......",
+                ".......RR.......",
+                "................",
+                "................"
+            ];
+            const colorMap = {
+                'R': '#7e22ce',
+                'P': '#ec4899',
+                'W': '#ffffff',
+                '.': null
+            };
+            for (let y = 0; y < 16; y++) {
+                for (let x = 0; x < 16; x++) {
+                    pixelGrid[y][x] = colorMap[heartMap[y][x]];
+                }
+            }
+            saveHistoryState();
+            renderCanvas();
+            showToast('სანიმუშო პიქსელ-არტი ჩაიტვირთა!', 'purple');
+        }
+
+        function clearCanvasWithConfirm() {
+            openConfirmModal('ტილოს გასუფთავება', 'ნამდვილად გსურთ მთლიანი ნახატის წაშლა?', () => {
+                initGrid(gridSize);
+                renderCanvas();
+                showToast('ტილო გასუფთავდა', 'info');
+            });
+        }
+
+        function downloadCanvasPNG() {
+            // Export at crisp high resolution (512x512) without grid lines
+            const exportSize = 512;
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = exportSize;
+            tempCanvas.height = exportSize;
+            const tCtx = tempCanvas.getContext('2d');
+            const step = exportSize / gridSize;
+
+            for (let y = 0; y < gridSize; y++) {
+                for (let x = 0; x < gridSize; x++) {
+                    if (pixelGrid[y][x]) {
+                        tCtx.fillStyle = pixelGrid[y][x];
+                        tCtx.fillRect(x * step, y * step, step, step);
+                    }
+                }
+            }
+
+            const link = document.createElement('a');
+            link.download = `artpixel-artwork-${gridSize}x${gridSize}.png`;
+            link.href = tempCanvas.toDataURL('image/png');
+            link.click();
+            showToast('ნამუშევარი შენახულია PNG ფორმატში!', 'success');
+        }
+
+        // ==================== TOOLS DIRECTORY LOGIC ====================
+        function renderTools(filter = 'all') {
+            const grid = document.getElementById('toolsGrid');
+            const filtered = filter === 'all' ? toolsData : toolsData.filter(t => t.category === filter);
+
+            grid.innerHTML = filtered.map(item => `
+                <div class="glass-card glass-card-hover p-6 rounded-2xl border border-white/10 flex flex-col justify-between space-y-4">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div class="w-11 h-11 rounded-xl bg-studio-900 border border-white/10 flex items-center justify-center ${item.color} text-lg">
+                                <i class="fa-solid ${item.icon}"></i>
+                            </div>
+                            <kbd class="px-2.5 py-1 rounded-lg bg-studio-900 border border-white/15 font-mono text-xs font-bold text-slate-200 shadow-inner">
+                                ${item.key}
+                            </kbd>
+                        </div>
+                        <h3 class="text-lg font-bold text-white">${item.title}</h3>
+                        <p class="text-sm text-slate-400 leading-relaxed">${item.desc}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterTools(category) {
+            document.querySelectorAll('.tool-filter-btn').forEach(btn => {
+                btn.classList.remove('bg-neon-purple', 'text-white');
+                btn.classList.add('bg-studio-800', 'text-slate-300');
+            });
+            event.target.classList.add('bg-neon-purple', 'text-white');
+            event.target.classList.remove('bg-studio-800', 'text-slate-300');
+            renderTools(category);
+        }
+
+        // ==================== QUIZ LOGIC ====================
+        function renderQuiz() {
+            const body = document.getElementById('quizBody');
+            const pill = document.getElementById('quizProgressPill');
+
+            if (currentQuizIndex >= quizQuestions.length) {
+                pill.textContent = 'დასრულებულია';
+                const passed = quizScore >= 3;
+                body.innerHTML = `
+                    <div class="text-center space-y-6 py-4">
+                        <div class="w-20 h-20 mx-auto rounded-2xl ${passed ? 'bg-neon-emerald/20 text-neon-emerald border-neon-emerald/40' : 'bg-neon-amber/20 text-neon-amber border-neon-amber/40'} border flex items-center justify-center text-4xl">
+                            <i class="fa-solid ${passed ? 'fa-award' : 'fa-rotate-right'}"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-2xl font-extrabold text-white">
+                                ${passed ? 'გილოცავთ! თქვენ წარმატებით ჩააბარეთ ტესტი!' : 'კარგი მცდელობაა! სცადეთ კიდევ ერთხელ'}
+                            </h3>
+                            <p class="text-slate-300 mt-2">
+                                თქვენი შედეგია: <strong class="text-neon-cyan text-xl font-mono">${quizScore} / ${quizQuestions.length}</strong> სწორი პასუხი
+                            </p>
+                        </div>
+
+                        ${passed ? `
+                            <div class="max-w-md mx-auto p-5 rounded-2xl bg-gradient-to-br from-studio-800 to-studio-900 border border-neon-purple/40 shadow-xl space-y-2">
+                                <div class="text-xs uppercase tracking-widest text-neon-purple font-bold">ArtPixel ოფიციალური ბეჯი</div>
+                                <div class="text-lg font-extrabold text-white">სერტიფიცირებული პიქსელ-არტისტი</div>
+                                <div class="text-xs text-slate-400">დადასტურებულია ArtPixel აკადემიის მიერ</div>
+                            </div>
+                        ` : ''}
+
+                        <div class="pt-2">
+                            <button onclick="restartQuiz()" class="px-6 py-3 rounded-xl bg-gradient-to-r from-neon-purple to-neon-pink text-white font-bold text-sm hover:opacity-95 transition-all">
+                                <i class="fa-solid fa-redo mr-2"></i> ტესტის თავიდან გავლა
+                            </button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            const q = quizQuestions[currentQuizIndex];
+            pill.textContent = `${currentQuizIndex + 1} / ${quizQuestions.length}`;
+            quizAnswered = false;
+
+            body.innerHTML = `
+                <div class="space-y-6">
+                    <h3 class="text-lg sm:text-xl font-bold text-white leading-snug">${currentQuizIndex + 1}. ${q.question}</h3>
+                    <div class="space-y-3" id="quizOptions">
+                        ${q.options.map((opt, idx) => `
+                            <button onclick="handleQuizAnswer(${idx})" class="quiz-opt-btn w-full text-left p-4 rounded-xl bg-studio-800/90 hover:bg-studio-700 border border-white/10 text-sm sm:text-base text-slate-200 transition-all flex items-center gap-3">
+                                <span class="w-7 h-7 rounded-lg bg-studio-900 border border-white/10 flex items-center justify-center font-mono text-xs font-bold text-neon-purple shrink-0">
+                                    ${['A', 'B', 'C', 'D'][idx]}
+                                </span>
+                                <span>${opt}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                    <div id="quizFeedback" class="hidden p-4 rounded-xl text-sm"></div>
+                    <div class="flex justify-end">
+                        <button id="nextQuestionBtn" onclick="nextQuizQuestion()" class="hidden px-5 py-2.5 rounded-xl bg-neon-cyan text-studio-900 font-bold text-sm hover:opacity-90 transition-all">
+                            შემდეგი კითხვა <i class="fa-solid fa-arrow-right ml-1.5"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleQuizAnswer(selectedIndex) {
+            if (quizAnswered) return;
+            quizAnswered = true;
+
+            const q = quizQuestions[currentQuizIndex];
+            const buttons = document.querySelectorAll('.quiz-opt-btn');
+            const feedback = document.getElementById('quizFeedback');
+            const nextBtn = document.getElementById('nextQuestionBtn');
+
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === q.correct) {
+                    btn.classList.remove('bg-studio-800/90', 'border-white/10');
+                    btn.classList.add('bg-neon-emerald/20', 'border-neon-emerald', 'text-white');
+                } else if (idx === selectedIndex && idx !== q.correct) {
+                    btn.classList.remove('bg-studio-800/90', 'border-white/10');
+                    btn.classList.add('bg-rose-500/20', 'border-rose-500', 'text-rose-200');
+                }
+            });
+
+            if (selectedIndex === q.correct) {
+                quizScore++;
+                feedback.className = 'p-4 rounded-xl text-sm bg-neon-emerald/15 border border-neon-emerald/30 text-emerald-200';
+                feedback.innerHTML = `<strong><i class="fa-solid fa-check-circle mr-1"></i> სწორია!</strong> ${q.explanation}`;
+            } else {
+                feedback.className = 'p-4 rounded-xl text-sm bg-rose-500/15 border border-rose-500/30 text-rose-200';
+                feedback.innerHTML = `<strong><i class="fa-solid fa-circle-xmark mr-1"></i> არასწორია.</strong> ${q.explanation}`;
+            }
+
+            feedback.classList.remove('hidden');
+            nextBtn.classList.remove('hidden');
+        }
+
+        function nextQuizQuestion() {
+            currentQuizIndex++;
+            renderQuiz();
+        }
+
+        function restartQuiz() {
+            currentQuizIndex = 0;
+            quizScore = 0;
+            renderQuiz();
+        }
+
+        // ==================== MODAL & RESET HELPERS ====================
+        let confirmCallback = null;
+
+        function openConfirmModal(title, text, onYes) {
+            document.getElementById('confirmModalTitle').textContent = title;
+            document.getElementById('confirmModalText').textContent = text;
+            confirmCallback = onYes;
+            const modal = document.getElementById('confirmModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        document.getElementById('confirmModalYesBtn').addEventListener('click', () => {
+            if (confirmCallback) confirmCallback();
+            closeConfirmModal();
+        });
+
+        function resetAllProgress() {
+            openConfirmModal('პროგრესის განულება', 'ნამდვილად გსურთ ყველა გავლილი კურსისა და ტესტის შედეგის წაშლა?', () => {
+                completedLessons = [];
+                localStorage.removeItem('artpixel_completed_lessons');
+                updateGlobalProgress();
+                renderLessonsList();
+                renderLessonReader();
+                restartQuiz();
+                showToast('სასწავლო პროგრესი განულდა', 'info');
+            });
+        }
+
+        // Keyboard shortcuts for Studio
+        window.addEventListener('keydown', (e) => {
+            if (document.getElementById('tab-studio').classList.contains('hidden')) return;
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+
+            const key = e.key.toLowerCase();
+            if (key === 'b') setTool('brush');
+            if (key === 'e') setTool('eraser');
+            if (key === 'g') setTool('bucket');
+            if (key === 'i') setTool('eyedropper');
+            if ((e.ctrlKey || e.metaKey) && key === 'z') {
+                e.preventDefault();
+                undoCanvas();
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            if (!document.getElementById('tab-studio').classList.contains('hidden')) {
+                resizeAndRenderCanvas();
+            }
+        });
+
+        // ==================== INITIALIZATION ====================
+        window.addEventListener('DOMContentLoaded', () => {
+            updateGlobalProgress();
+            renderLessonsList();
+            renderLessonReader();
+            renderTools('all');
+            renderQuiz();
+
+            // Initialize Pixel Studio
+            initGrid(16);
+            setTool('brush');
+            renderPalette('cyberpunk');
+            switchTab('home');
+        });
+    </script>
+</body>
+</html>
